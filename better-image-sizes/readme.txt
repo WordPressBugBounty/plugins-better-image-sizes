@@ -4,8 +4,8 @@ Donate link: https://www.paypal.me/jakubnovaksl
 Tags: media, thumbnails, retina, responsive, optimize
 Requires at least: 3.0.1
 Requires PHP: 5.6
-Tested up to: 6.9
-Stable tag: 3.9
+Tested up to: 7.1
+Stable tag: 4.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -228,6 +228,10 @@ which means that focal point is 50% from left and 80% from top
 
 
 == Changelog ==
+
+= 4.0 =
+* tested on WP 7.1
+* remove retina attribute from tag output
 
 = 3.9 =
 * tested on WP 6.9
