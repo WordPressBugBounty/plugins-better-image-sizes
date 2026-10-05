@@ -428,7 +428,9 @@ if( ! class_exists('Better_image_sizes_resizer') ){
 			}
 
 			if( $size == 'full' || ! in_array( get_post_mime_type( $attachment_id ), BIS_ALLOWED_MIME_TYPES ) ){
-				unset( $attr['retina'] );
+				if( isset( $attr['retina'] ) ){
+					unset( $attr['retina'] );
+				}
 				return wp_get_attachment_image( $attachment_id, $size, false, $attr );
 			}
 
@@ -500,7 +502,9 @@ if( ! class_exists('Better_image_sizes_resizer') ){
 				}
 			}
 			$html .= '<source media="(min-width:' . ( $last_breakpoint + 1 ) . 'px)" srcset="' . wp_get_attachment_url( $attachment_id ) . '">';
-			unset( $attr['retina'] );
+			if( isset( $attr['retina'] ) ){
+				unset( $attr['retina'] );
+			}
 			if( isset( $sizes[0] ) && count( $sizes[0] ) >= 2 ){
 				$maybe_alternative_attachment_id = isset( $sizes[0][3] ) && $sizes[0][3] ? $sizes[0][3] : $attachment_id;
 				$html .= bis_get_attachment_image( $maybe_alternative_attachment_id, [ $sizes[0][0], $sizes[0][1] ], isset( $sizes[0][2] ) ? $sizes[0][2] : false, $attr );

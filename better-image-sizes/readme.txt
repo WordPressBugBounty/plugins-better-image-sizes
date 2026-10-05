@@ -5,7 +5,7 @@ Tags: media, thumbnails, retina, responsive, optimize
 Requires at least: 3.0.1
 Requires PHP: 5.6
 Tested up to: 7.1
-Stable tag: 4.0
+Stable tag: 4.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -228,6 +228,9 @@ which means that focal point is 50% from left and 80% from top
 
 
 == Changelog ==
+
+= 4.0.1 =
+* prevent a rare case fatal error when $attr is not an array
 
 = 4.0 =
 * tested on WP 7.1

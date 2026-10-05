@@ -3,7 +3,7 @@
 	Plugin Name: Better image sizes
 	Plugin URI: https://wp-speedup.eu
 	Description: Better image sizes
-	Version: 4.0
+	Version: 4.0.1
 	Author: KubiQ
 	Author URI: https://kubiq.sk
 	Text Domain: better-image-sizes
