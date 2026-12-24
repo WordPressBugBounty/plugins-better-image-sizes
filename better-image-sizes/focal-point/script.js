@@ -1,70 +1,96 @@
-jQuery(document).ready(function($){
-	let dragging = false;
+jQuery(function($){
+	'use strict';
 
-	let roundNumber = ( num, decimals = 2 ) => +( Math.round( num + 'e+' + decimals )  + 'e-' + decimals );
+	let clamp = num => Math.max( 0, Math.min( 1, num ) );
+	let roundNumber = ( num, decimals = 2 ) => +( Math.round( num + 'e+' + decimals ) + 'e-' + decimals );
 
-	let moveHandle = e => {
-		let $image = $('.focal-point-area img');
-		$('.focal-point-handle').css({
-			top: Math.min( roundNumber( $image.height(), 0 ), Math.max( 0, e.clientY - $image.offset().top + window.scrollY ) ),
-			left: Math.min( roundNumber( $image.width(), 0 ), Math.max( 0, e.clientX - $image.offset().left + window.scrollX ) )
+	// every focal point field works on its own, there can be more of them on the page
+	let getWrap = el => $( el ).closest('.bis-focal-point');
+
+	let setPoint = ( $wrap, left, top ) => {
+		left = clamp( left );
+		top = clamp( top );
+		$wrap.data( 'left', left ).data( 'top', top );
+		$wrap.find('.focal-point-handle').css({
+			left: ( left * 100 ) + '%',
+			top: ( top * 100 ) + '%'
 		});
+		$wrap.find('.focal-point-left').attr( 'data-value', roundNumber( left, 6 ) ).text( Math.round( left * 100 ) );
+		$wrap.find('.focal-point-top').attr( 'data-value', roundNumber( top, 6 ) ).text( Math.round( top * 100 ) );
+		$wrap.find('.focal-point-previews img').css( 'object-position', `${ left * 100 }% ${ top * 100 }%` );
 	}
 
-	let updateValues = () => {
-		let $handle = $('.focal-point-handle');
-		let $image = $('.focal-point-area img');
-		let top = ( $handle.offset().top - $image.offset().top + 15 ) / roundNumber( $image.height(), 0 );
-		let left = ( $handle.offset().left - $image.offset().left + 15 ) / roundNumber( $image.width(), 0 );
-		$('.focal-point-top').attr( 'data-value', roundNumber( top, 6 ) ).text( Math.max( 0, Math.min( 100, roundNumber( top * 100, 0 ) ) ) );
-		$('.focal-point-left').attr( 'data-value', roundNumber( left, 6 ) ).text( Math.max( 0, Math.min( 100, roundNumber( left * 100, 0 ) ) ) );
-		$('.focal-point-previews img').css( 'object-position', `${ left * 100 }% ${ top * 100 }%` );
+	let setPointFromEvent = ( $wrap, e ) => {
+		let rect = $wrap.find('.focal-point-area img')[0].getBoundingClientRect();
+		if( ! rect.width || ! rect.height ) return;
+		setPoint( $wrap, ( e.clientX - rect.left ) / rect.width, ( e.clientY - rect.top ) / rect.height );
 	}
+
+	// arrow keys move by 1%, with Shift by 10%
+	// capture phase, because older WordPress versions use arrows to switch images in the media modal
+	document.addEventListener( 'keydown', function(e){
+		let moves = {
+			ArrowLeft: [ -1, 0 ],
+			ArrowRight: [ 1, 0 ],
+			ArrowUp: [ 0, -1 ],
+			ArrowDown: [ 0, 1 ]
+		};
+		if( ! moves[ e.key ] || e.altKey || e.ctrlKey || e.metaKey || ! $( e.target ).is('.focal-point-area') ) return;
+		e.preventDefault();
+		e.stopPropagation();
+		let $wrap = getWrap( e.target );
+		let step = e.shiftKey ? 0.1 : 0.01;
+		setPoint(
+			$wrap,
+			roundNumber( ( $wrap.data('left') || 0 ) + moves[ e.key ][0] * step, 2 ),
+			roundNumber( ( $wrap.data('top') || 0 ) + moves[ e.key ][1] * step, 2 )
+		);
+	}, true );
 
 	$(document)
-	.on('mouseup', function(){
-		if( dragging ){
-			dragging = false;
-			$('.focal-point-area').removeClass('dragging');
-			updateValues();
+	// pointer events work for mouse, touch and pen
+	.on('pointerdown', '.focal-point-area', function(e){
+		let event = e.originalEvent;
+		if( event.pointerType === 'mouse' && event.button !== 0 ) return;
+		e.preventDefault();
+		this.focus();
+		if( this.setPointerCapture ){
+			this.setPointerCapture( event.pointerId );
+		}
+		$(this).addClass('dragging');
+		setPointFromEvent( getWrap( this ), event );
+	})
+	.on('pointermove', '.focal-point-area', function(e){
+		if( $(this).hasClass('dragging') ){
+			setPointFromEvent( getWrap( this ), e.originalEvent );
 		}
 	})
-	.on('mousedown', '.focal-point-area', function(e){
-		if( e.button == 0 ){
-			dragging = true;
-			$('.focal-point-area').addClass('dragging');
-			moveHandle( e );
-		}
-	})
-	.on('mousemove', function(e){
-		if( dragging ){
-			moveHandle( e );
-			updateValues();
+	.on('pointerup pointercancel', '.focal-point-area', function(e){
+		$(this).removeClass('dragging');
+		if( this.releasePointerCapture && this.hasPointerCapture && this.hasPointerCapture( e.originalEvent.pointerId ) ){
+			this.releasePointerCapture( e.originalEvent.pointerId );
 		}
 	})
 	.on('click', '.pick-focal-point', function(e){
 		e.preventDefault();
+		let $wrap = getWrap( this );
 		$(this).hide();
-		$('.save-focal-point').show();
-		$('.focal-point-area').show();
-		$('.focal-point-previews').css('display', 'grid');
+		$wrap.find('.save-focal-point').show();
+		$wrap.find('.focal-point-area').show();
+		$wrap.find('.focal-point-previews').css( 'display', 'grid' );
 
-		[ handle_left, handle_top ] = $('.focal-point-input').val().split(';');
-		handle_top = parseFloat( handle_top ) * 100;
-		handle_left = parseFloat( handle_left ) * 100;
-		$('.focal-point-handle').css({
-			top: handle_top + '%',
-			left: handle_left + '%'
-		});
-		$('.focal-point-previews img').css( 'object-position', `${handle_left}% ${handle_top}%` );
+		let [ handleLeft, handleTop ] = String( $wrap.find('.focal-point-input').val() ).split(';').map( parseFloat );
+		setPoint( $wrap, isNaN( handleLeft ) ? 0.5 : handleLeft, isNaN( handleTop ) ? 0.5 : handleTop );
+		$wrap.find('.focal-point-area').trigger('focus');
 	})
 	.on('click', '.save-focal-point', function(e){
 		e.preventDefault();
+		let $wrap = getWrap( this );
 		$(this).hide();
-		$('.pick-focal-point').show();
-		$('.focal-point-area, .focal-point-previews').hide();
-		let top = parseFloat( $('.focal-point-top').attr('data-value') );
-		let left = parseFloat( $('.focal-point-left').attr('data-value') );
-		$('.focal-point-input').val( Math.max( 0, Math.min( 1, left ) ) + ';' + Math.max( 0, Math.min( 1, top ) ) ).trigger('change');
+		$wrap.find('.pick-focal-point').show().trigger('focus');
+		$wrap.find('.focal-point-area, .focal-point-previews').hide();
+		let top = clamp( parseFloat( $wrap.find('.focal-point-top').attr('data-value') ) || 0 );
+		let left = clamp( parseFloat( $wrap.find('.focal-point-left').attr('data-value') ) || 0 );
+		$wrap.find('.focal-point-input').val( left + ';' + top ).trigger('change');
 	});
 });

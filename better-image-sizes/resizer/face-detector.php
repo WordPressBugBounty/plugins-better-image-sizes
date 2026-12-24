@@ -2,17 +2,17 @@
 
 // inspiration and dataset from https://github.com/mauricesvay/php-facedetection
 
-class FaceDetector{
+defined('ABSPATH') || exit;
+
+class Better_image_sizes_face_detector{
 	protected $detection_data;
 	protected $canvas;
 	protected $face;
 	private $reduced_canvas;
 
 	public function __construct(){
-		$handle = fopen( __DIR__ . '/dataset.dat', 'rb' );
-		$dataset = stream_get_contents( $handle );
-		fclose( $handle );
-		$this->detection_data = unserialize( $dataset );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file from this plugin
+		$this->detection_data = unserialize( file_get_contents( __DIR__ . '/dataset.dat' ), array( 'allowed_classes' => false ) );
 	}
 
 	public function faceDetect( $file ){
@@ -22,7 +22,7 @@ class FaceDetector{
 			$imageInfo = getimagesize( $file );
 
 			if( ! $imageInfo ){
-				throw new Exception("Can not load $file");
+				throw new Exception('Can not load image');
 			}
 
 			if( $imageInfo[2] == IMAGETYPE_JPEG ){
@@ -31,15 +31,19 @@ class FaceDetector{
 				$this->canvas = imagecreatefromgif( $file );
 			}elseif( $imageInfo[2] == IMAGETYPE_PNG ){
 				$this->canvas = imagecreatefrompng( $file );
-			}elseif( $imageInfo[2] == IMAGETYPE_WEBP ){
+			}elseif( $imageInfo[2] == IMAGETYPE_WEBP && function_exists('imagecreatefromwebp') ){
 				$this->canvas = imagecreatefromwebp( $file );
 			}else{
-				throw new Exception("Unknown image type {$imageInfo[2]}");
+				throw new Exception('Unknown image type');
 			}
 		}elseif( is_string( $file ) ){
 			$this->canvas = imagecreatefromstring( $file );
 		}else{
-			throw new Exception("Can not load $file");
+			throw new Exception("Can not load image");
+		}
+
+		if( ! $this->canvas ){
+			throw new Exception("Can not load image");
 		}
 
 		$im_width = imagesx( $this->canvas );
@@ -97,7 +101,10 @@ class FaceDetector{
 		}
 
 		if( $this->face && $this->face['w'] > 0 ){
-			return array( $this->face['x'] / $im_width, $this->face['y'] / $im_height );
+			// detected face is a square from its top left corner, focal point is its center
+			$center_x = ( $this->face['x'] + $this->face['w'] / 2 ) / $im_width;
+			$center_y = ( $this->face['y'] + $this->face['w'] / 2 ) / $im_height;
+			return array( max( 0, min( 1, $center_x ) ), max( 0, min( 1, $center_y ) ) );
 		}
 
 		return false;

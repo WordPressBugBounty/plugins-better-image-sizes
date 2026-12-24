@@ -6,6 +6,17 @@
 	font-size: 0;
 	line-height: 1;
 	cursor: pointer;
+	touch-action: none;
+}
+.focal-point-area:focus{
+	outline: none;
+}
+.focal-point-area:focus-visible{
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+.focal-point-area:focus-visible:after{
+	opacity: 1;
 }
 .focal-point-area:after{
 	content: '';
@@ -37,6 +48,7 @@
 	height: auto;
 }
 .focal-point-handle{
+	pointer-events: none;
 	user-select: none;
 	position: absolute;
 	z-index: 10;
